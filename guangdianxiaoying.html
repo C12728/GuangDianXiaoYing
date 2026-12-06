@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>光电效应虚拟仿真实验 · 大学物理</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273449; --line:#334155;
+    --txt:#e2e8f0; --sub:#94a3b8; --acc:#38bdf8; --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;}
+  header{padding:16px 16px 10px;text-align:center;}
+  header h1{font-size:20px;letter-spacing:1px;}
+  header p{font-size:12px;color:var(--sub);margin-top:4px;}
+  .tabs{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;}
+  .tab{flex:1;min-width:72px;text-align:center;padding:9px 6px;border-radius:10px;background:var(--panel);color:var(--sub);font-size:14px;cursor:pointer;border:1px solid var(--line);white-space:nowrap;}
+  .tab.active{background:var(--acc);color:#082f49;font-weight:700;border-color:var(--acc);}
+  .view{display:none;padding:0 12px 24px;}
+  .view.active{display:block;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;}
+  .card h2{font-size:15px;margin-bottom:10px;color:var(--acc);}
+  .row{display:flex;gap:12px;flex-wrap:wrap;}
+  .row>.card{flex:1;min-width:260px;}
+  canvas{width:100%;border-radius:10px;background:#0b1220;display:block;}
+  label.ctl{display:block;font-size:13px;color:var(--sub);margin:12px 0 4px;}
+  label.ctl b{color:var(--txt);float:right;}
+  input[type=range]{width:100%;accent-color:var(--acc);height:28px;}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+  .ro{background:var(--panel2);border-radius:10px;padding:10px;font-size:13px;}
+  .ro .k{color:var(--sub);font-size:12px;}
+  .ro .v{font-size:16px;font-weight:700;margin-top:2px;}
+  .tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;}
+  .tag.ok{background:rgba(52,211,153,.15);color:var(--ok);}
+  .tag.bad{background:rgba(248,113,113,.15);color:var(--bad);}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+  button.btn{flex:1;min-width:110px;padding:11px 10px;border:none;border-radius:10px;background:var(--panel2);color:var(--txt);font-size:14px;cursor:pointer;border:1px solid var(--line);}
+  button.btn.primary{background:var(--acc);color:#082f49;font-weight:700;border-color:var(--acc);}
+  button.btn:active{opacity:.8;}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:center;}
+  th{color:var(--sub);font-weight:600;}
+  .note{font-size:12px;color:var(--sub);line-height:1.7;margin-top:8px;}
+  /* chat */
+  .chat-box{height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px;}
+  .msg{max-width:82%;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.6;}
+  .msg.bot{background:var(--panel2);align-self:flex-start;border-bottom-left-radius:4px;}
+  .msg.me{background:var(--acc);color:#082f49;align-self:flex-end;border-bottom-right-radius:4px;font-weight:500;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;}
+  .chip{padding:7px 10px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--sub);font-size:12px;cursor:pointer;}
+  .chat-input{display:flex;gap:8px;margin-top:10px;}
+  .chat-input input{flex:1;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:14px;}
+  .chat-input button{padding:0 16px;border:none;border-radius:10px;background:var(--acc);color:#082f49;font-weight:700;cursor:pointer;}
+  /* quiz */
+  .q{margin-bottom:16px;}
+  .q .qt{font-size:14px;margin-bottom:10px;line-height:1.6;}
+  .opt{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:13px;cursor:pointer;background:var(--panel2);}
+  .opt input{margin-right:8px;accent-color:var(--acc);}
+  .opt.correct{border-color:var(--ok);background:rgba(52,211,153,.12);}
+  .opt.wrong{border-color:var(--bad);background:rgba(248,113,113,.12);}
+  .explain{font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6;display:none;}
+  .score{font-size:18px;font-weight:700;text-align:center;padding:14px;display:none;}
+  footer{text-align:center;font-size:11px;color:var(--sub);padding:10px 16px 24px;line-height:1.7;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ 光电效应虚拟仿真实验</h1>
+  <p>大学物理 · 爱因斯坦光电效应方程 · 可交互 H5 仿真平台</p>
+</header>
+
+<nav class="tabs">
+  <div class="tab active" data-v="lab">实验台</div>
+  <div class="tab" data-v="data">数据曲线</div>
+  <div class="tab" data-v="chat">智能答疑</div>
+  <div class="tab" data-v="quiz">知识测验</div>
+</nav>
+
+<!-- ===================== 视图：实验台 ===================== -->
+<section class="view active" id="view-lab">
+  <div class="row">
+    <div class="card">
+      <h2>🔬 光电管装置（实时动画）</h2>
+      <canvas id="labCanvas" width="800" height="380"></canvas>
+      <div class="note" id="phenomenon"></div>
+    </div>
+    <div class="card">
+      <h2>🎛️ 实验参数调节</h2>
+      <label class="ctl">入射光波长 λ <b id="lambdaVal">436 nm</b></label>
+      <input type="range" id="lambda" min="300" max="700" step="1" value="436">
+
+      <label class="ctl">入射光强度 <b id="intVal">60 %</b></label>
+      <input type="range" id="intensity" min="0" max="100" step="1" value="60">
+
+      <label class="ctl">外加电压 U（正向 + / 反向 −） <b id="voltVal">0.0 V</b></label>
+      <input type="range" id="voltage" min="-3" max="3" step="0.1" value="0">
+
+      <div class="readout">
+        <div class="ro"><div class="k">光子能量 hν</div><div class="v" id="roEnergy">—</div></div>
+        <div class="ro"><div class="k">入射频率 ν</div><div class="v" id="roFreq">—</div></div>
+        <div class="ro"><div class="k">遏止电压 Uc</div><div class="v" id="roUc">—</div></div>
+        <div class="ro"><div class="k">当前光电流 I</div><div class="v" id="roI">—</div></div>
+      </div>
+      <div style="margin-top:10px;">
+        <span class="tag" id="emitTag">—</span>
+      </div>
+      <div class="btns">
+        <button class="btn primary" id="btnRecord">📝 记录当前数据</button>
+        <button class="btn" id="btnSweep">📈 测绘 I-U 曲线</button>
+        <button class="btn" id="btnClear">🗑 清空记录</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 视图：数据曲线 ===================== -->
+<section class="view" id="view-data">
+  <div class="card">
+    <h2>📋 已记录实验数据</h2>
+    <table>
+      <thead><tr><th>序号</th><th>波长 λ/nm</th><th>频率 ν/THz</th><th>遏止电压 Uc/V</th><th>饱和电流/μA</th></tr></thead>
+      <tbody id="dataBody"><tr><td colspan="5" style="color:var(--sub)">暂无数据，请先到实验台记录</td></tr></tbody>
+    </table>
+  </div>
+  <div class="row">
+    <div class="card">
+      <h2>📈 光电管 I-U 特性曲线</h2>
+      <canvas id="iuCanvas" width="560" height="300"></canvas>
+      <div class="note">横轴为外加电压 U，纵轴为光电流 I；曲线与横轴交点即为该频率下的遏止电压 Uc。</div>
+    </div>
+    <div class="card">
+      <h2>📊 Uc — ν 关系与斜率拟合</h2>
+      <canvas id="uvCanvas" width="560" height="300"></canvas>
+      <div class="note" id="fitNote">记录 3 组以上可产生光电效应的数据后，自动线性拟合，斜率即 h/e。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 视图：智能答疑 ===================== -->
+<section class="view" id="view-chat">
+  <div class="card">
+    <h2>🤖 实验智能答疑（内置知识库）</h2>
+    <div class="chips" id="chips">
+      <span class="chip">什么是光电效应？</span>
+      <span class="chip">遏止电压是什么？</span>
+      <span class="chip">截止频率由什么决定？</span>
+      <span class="chip">光强影响什么？</span>
+      <span class="chip">频率影响什么？</span>
+      <span class="chip">爱因斯坦方程</span>
+    </div>
+    <div class="chat-box" id="chatBox">
+      <div class="msg bot">你好！我是本实验的答疑助手，可以问我光电效应的概念、遏止电压、截止频率、光强与频率的作用等问题。</div>
+    </div>
+    <div class="chat-input">
+      <input id="chatText" type="text" placeholder="输入你的问题…">
+      <button id="chatSend">发送</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 视图：知识测验 ===================== -->
+<section class="view" id="view-quiz">
+  <div class="card">
+    <h2>✅ 课后知识测验（5 题）</h2>
+    <div id="quizBox"></div>
+    <div class="score" id="scoreBox"></div>
+    <div class="btns">
+      <button class="btn primary" id="btnQuiz">提交评分</button>
+      <button class="btn" id="btnQuizReset">重做</button>
+    </div>
+  </div>
+</section>
+
+<footer>
+  本页面为轻量化静态 H5：无外部框架、无网络请求，单文件离线可用，加载时间 &lt; 3 秒，适配手机与电脑浏览器。<br>
+  仿真参数：钠阴极（逸出功 W₀ ≈ 2.28 eV），h = 6.626×10⁻³⁴ J·s，e = 1.602×10⁻¹⁹ C。
+</footer>
+
+<script>
+/* ============================================================
+ * 一、物理常量与全局状态
+ * ============================================================ */
+const H  = 6.62607015e-34;   // 普朗克常量 J·s
+const E  = 1.602176634e-19;  // 元电荷 C
+const C  = 2.99792458e8;     // 光速 m/s
+const W0_EV = 2.28;          // 钠阴极逸出功 eV
+
+const state = {
+  lambda: 436,      // nm
+  intensity: 60,    // %
+  voltage: 0,       // V
+  records: [],      // {lambda, nu, Uc, Isat}
+  iuPts: null       // 当前波长下的 I-U 扫描点
+};
+
+/* ============================================================
+ * 二、物理计算
+ * ============================================================ */
+function compute(lambda, intensity, voltage){
+  const lam = lambda * 1e-9;
+  const nu  = C / lam;                       // Hz
+  const EJ  = H * nu;
+  const Eev = EJ / E;                        // eV
+  const emit = Eev >= W0_EV - 1e-9;
+  const Kmax = emit ? Eev - W0_EV : 0;       // eV
+  const Uc = emit ? Kmax : 0;                // 遏止电压 V
+  const Isat = emit ? (intensity/100) * 100 : 0; // 饱和电流 μA
+  let I = 0;
+  if(emit){
+    if(voltage >= 0){
+      I = Isat;                               // 正向电压饱和
+    }else{
+      const f = (voltage + Uc) / Uc;          // 反向电压下线性回落
+      I = Isat * Math.max(0, Math.min(1, f));
+    }
+  }
+  return {nu, Eev, emit, Kmax, Uc, Isat, I};
+}
+
+/* 波长 → 可见光颜色（紫外偏紫、红外偏暗红） */
+function waveColor(lam){
+  if(lam < 380) return '#c084fc';
+  if(lam > 700) return '#991b1b';
+  const hue = 270 * (1 - (lam - 380) / 320);
+  return `hsl(${hue},90%,55%)`;
+}
+
+/* ============================================================
+ * 三、控件绑定与读数刷新
+ * ============================================================ */
+const $ = id => document.getElementById(id);
+const els = {
+  lambda: $('lambda'), intensity: $('intensity'), voltage: $('voltage'),
+  lambdaVal: $('lambdaVal'), intVal: $('intVal'), voltVal: $('voltVal'),
+  roEnergy: $('roEnergy'), roFreq: $('roFreq'), roUc: $('roUc'), roI: $('roI'),
+  emitTag: $('emitTag'), phenomenon: $('phenomenon')
+};
+
+function refresh(){
+  state.lambda = +els.lambda.value;
+  state.intensity = +els.intensity.value;
+  state.voltage = +els.voltage.value;
+  const d = compute(state.lambda, state.intensity, state.voltage);
+
+  els.lambdaVal.textContent = state.lambda + ' nm';
+  els.intVal.textContent = state.intensity + ' %';
+  els.voltVal.textContent = state.voltage.toFixed(1) + ' V';
+  els.roEnergy.textContent = d.Eev.toFixed(2) + ' eV';
+  els.roFreq.textContent = (d.nu/1e12).toFixed(1) + ' THz';
+  els.roUc.textContent = d.emit ? d.Uc.toFixed(2) + ' V' : '—';
+  els.roI.textContent = d.I.toFixed(1) + ' μA';
+
+  if(d.emit){
+    els.emitTag.className = 'tag ok';
+    els.emitTag.textContent = '✓ 可产生光电效应，打出光电子';
+  }else{
+    els.emitTag.className = 'tag bad';
+    els.emitTag.textContent = '✗ 光子能量小于逸出功，无光电子';
+  }
+
+  if(!d.emit){
+    els.phenomenon.textContent = '现象说明：入射光频率低于阴极截止频率，无论怎样增大光强或改变电压，都没有光电子逸出，光电流为 0。这说明光电效应的产生取决于光的频率，而不是光强。';
+  }else if(state.voltage <= -d.Uc){
+    els.phenomenon.textContent = '现象说明：反向电压已达到或超过遏止电压 Uc=' + d.Uc.toFixed(2) + ' V，光电子的最大初动能不足以克服电场阻力，光电流降为 0。';
+  }else if(state.voltage < 0){
+    els.phenomenon.textContent = '现象说明：加反向电压，部分初动能较小的光电子被电场挡回，光电流随反向电压增大而减小。';
+  }else{
+    els.phenomenon.textContent = '现象说明：加正向电压，光电子被阳极收集，电流趋于饱和；饱和光电流大小与入射光强度成正比。';
+  }
+  drawLab();
+}
+
+['lambda','intensity','voltage'].forEach(k => els[k].addEventListener('input', refresh));
+
+/* ============================================================
+ * 四、实验台动画（光子 + 光电子 + 电流计）
+ * ============================================================ */
+const lc = $('labCanvas'), lctx = lc.getContext('2d');
+let photons = [], electrons = [], frame = 0;
+
+function spawnPhoton(){
+  photons.push({x: 70, y: 150 + Math.random()*60, vx: 3.2 + Math.random()*1.2});
+}
+function spawnElectron(d){
+  const speed = 1.2 + d.Kmax * 0.5;
+  electrons.push({x: 268, y: 150 + Math.random()*60, vx: speed, life: 0});
+}
+
+function drawLab(){
+  const W = lc.width, H = lc.height;
+  lctx.clearRect(0,0,W,H);
+  const d = compute(state.lambda, state.intensity, state.voltage);
+  const color = waveColor(state.lambda);
+
+  /* 暗背景与光电管轮廓 */
+  lctx.strokeStyle = '#475569'; lctx.lineWidth = 2;
+  lctx.strokeRect(220, 90, 440, 200);
+  lctx.fillStyle = '#cbd5e1'; lctx.font = '14px sans-serif';
+
+  /* 光源 */
+  lctx.fillStyle = color;
+  lctx.beginPath(); lctx.arc(70, 180, 26, 0, Math.PI*2); lctx.fill();
+  lctx.fillStyle = '#e2e8f0'; lctx.fillText('光源', 48, 230);
+
+  /* 光线 */
+  lctx.strokeStyle = color; lctx.globalAlpha = .35; lctx.lineWidth = 3;
+  lctx.beginPath(); lctx.moveTo(96, 180); lctx.lineTo(258, 180); lctx.stroke();
+  lctx.globalAlpha = 1;
+
+  /* 阴极 K / 阳极 A */
+  lctx.fillStyle = '#94a3b8';
+  lctx.fillRect(258, 120, 10, 140);
+  lctx.fillRect(612, 120, 10, 140);
+  lctx.fillStyle = '#e2e8f0';
+  lctx.fillText('阴极 K', 235, 110);
+  lctx.fillText('阳极 A', 596, 110);
+
+  /* 电路与电流计 */
+  lctx.strokeStyle = '#64748b'; lctx.lineWidth = 2;
+  lctx.beginPath();
+  lctx.moveTo(263,260); lctx.lineTo(263,320); lctx.lineTo(420,320);
+  lctx.moveTo(617,260); lctx.lineTo(617,320); lctx.lineTo(500,320);
+  lctx.stroke();
+  lctx.beginPath(); lctx.arc(460,320,22,0,Math.PI*2); lctx.stroke();
+  lctx.fillStyle = '#e2e8f0'; lctx.font = '12px sans-serif'; lctx.fillText('G', 454, 325);
+
+  /* 电流计指针 */
+  const ratio = d.Isat > 0 ? d.I / d.Isat : 0;
+  const ang = -Math.PI/2 + ratio * Math.PI;
+  lctx.strokeStyle = '#f87171'; lctx.lineWidth = 2;
+  lctx.beginPath(); lctx.moveTo(460,320);
+  lctx.lineTo(460 + Math.cos(ang)*18, 320 + Math.sin(ang)*18); lctx.stroke();
+
+  /* 生成光子：光强越高越密集 */
+  frame++;
+  if(state.intensity > 0 && frame % Math.max(1, Math.round(6 - state.intensity/20)) === 0) spawnPhoton();
+
+  /* 更新并绘制光子 */
+  photons = photons.filter(p => p.x < 258);
+  photons.forEach(p => {
+    p.x += p.vx;
+    lctx.fillStyle = color;
+    lctx.beginPath(); lctx.arc(p.x, p.y, 4, 0, Math.PI*2); lctx.fill();
+  });
+
+  /* 生成光电子 */
+  if(d.emit && state.intensity > 0 && frame % 12 === 0) spawnElectron(d);
+
+  /* 更新光电子：反向电压减速，过大则折返 */
+  const decel = state.voltage < 0 ? -state.voltage * 0.02 : 0;
+  electrons = electrons.filter(el => {
+    el.life++;
+    el.vx -= decel;
+    el.x += el.vx;
+    if(el.x <= 262) return false;          // 折返落回阴极
+    if(el.x >= 612) return false;        // 到达阳极
+    lctx.fillStyle = '#38bdf8';
+    lctx.beginPath(); lctx.arc(el.x, el.y, 4.5, 0, Math.PI*2); lctx.fill();
+    lctx.fillStyle = 'rgba(56,189,248,.25)';
+    lctx.beginPath(); lctx.arc(el.x - el.vx*2, el.y, 3, 0, Math.PI*2); lctx.fill();
+    return true;
+  });
+
+  /* 电压标注 */
+  lctx.fillStyle = '#94a3b8'; lctx.font = '13px sans-serif';
+  const vLabel = state.voltage >= 0 ? '正向电压 U=' : '反向电压 U=';
+  lctx.fillText(vLabel + Math.abs(state.voltage).toFixed(1) + ' V', 300, 350);
+}
+
+/* 动画循环 */
+(function loop(){ drawLab(); requestAnimationFrame(loop); })();
+
+/* ============================================================
+ * 五、数据记录与曲线绘制
+ * ============================================================ */
+$('btnRecord').addEventListener('click', () => {
+  const d = compute(state.lambda, state.intensity, state.voltage);
+  if(!d.emit){ alert('当前频率低于截止频率，无光电子，无需记录。'); return; }
+  state.records.push({lambda: state.lambda, nu: d.nu, Uc: d.Uc, Isat: d.Isat});
+  renderTable(); drawUV();
+});
+
+$('btnClear').addEventListener('click', () => {
+  state.records = []; state.iuPts = null;
+  renderTable(); drawIU(); drawUV();
+});
+
+$('btnSweep').addEventListener('click', () => {
+  const d = compute(state.lambda, state.intensity, state.voltage);
+  if(!d.emit){ alert('当前频率下无光电子，请先调高频率（减小波长）。'); return; }
+  const pts = [];
+  for(let u = -3; u <= 3.001; u += 0.1){
+    const dd = compute(state.lambda, state.intensity, u);
+    pts.push({u, i: dd.I});
+  }
+  state.iuPts = pts;
+  drawIU();
+});
+
+function renderTable(){
+  const tb = $('dataBody');
+  if(state.records.length === 0){
+    tb.innerHTML = '<tr><td colspan="5" style="color:var(--sub)">暂无数据，请先到实验台记录</td></tr>';
+    return;
+  }
+  tb.innerHTML = state.records.map((r,i) =>
+    `<tr><td>${i+1}</td><td>${r.lambda}</td><td>${(r.nu/1e12).toFixed(1)}</td><td>${r.Uc.toFixed(2)}</td><td>${r.Isat.toFixed(1)}</td></tr>`
+  ).join('');
+}
+
+/* ---- I-U 曲线 ---- */
+function drawIU(){
+  const c = $('iuCanvas'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  const padL=50, padR=20, padT=20, padB=40;
+  // 坐标轴
+  ctx.strokeStyle='#475569'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT); ctx.lineTo(padL, H-padB); ctx.lineTo(W-padR, H-padB); ctx.stroke();
+  ctx.fillStyle='#94a3b8'; ctx.font='11px sans-serif';
+  ctx.fillText('I/μA', 10, padT+4); ctx.fillText('U/V', W-padR-30, H-padB+22);
+  // 纵轴刻度（0~100 μA）
+  for(let i=0;i<=4;i++){
+    const y = H-padB - i*(H-padT-padB)/4;
+    ctx.fillText(String(i*25), 20, y+4);
+    ctx.strokeStyle='#1e293b'; ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+  }
+  // 横轴刻度 -3~3
+  for(let u=-3;u<=3;u++){
+    const x = padL + (u+3)/6*(W-padL-padR);
+    ctx.fillText(String(u), x-6, H-padB+18);
+  }
+  // 纵轴零线（U=0）
+  const x0 = padL + 3/6*(W-padL-padR);
+  ctx.strokeStyle='#334155'; ctx.beginPath(); ctx.moveTo(x0,padT); ctx.lineTo(x0,H-padB); ctx.stroke();
+
+  if(!state.iuPts) return;
+  ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2.5; ctx.beginPath();
+  state.iuPts.forEach((p,idx)=>{
+    const x = padL + (p.u+3)/6*(W-padL-padR);
+    const y = H-padB - Math.min(1, p.i/100)*(H-padT-padB);
+    idx===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  // 遏止电压交点
+  const d = compute(state.lambda, state.intensity, state.voltage);
+  if(d.emit){
+    const xc = padL + (-d.Uc+3)/6*(W-padL-padR);
+    ctx.fillStyle='#fbbf24';
+    ctx.beginPath(); ctx.arc(xc, H-padB, 5, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fbbf24'; ctx.fillText('Uc='+d.Uc.toFixed(2)+'V', xc-30, H-padB-12);
+  }
+}
+
+/* ---- Uc-ν 拟合 ---- */
+function drawUV(){
+  const c = $('uvCanvas'), ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H);
+  const padL=56, padR=20, padT=20, padB=40;
+  const pts = state.records.filter(r => r.Uc > 0);
+
+  // 坐标范围：ν 350~1000 THz，Uc 0~2.5 V
+  const nuMin=350, nuMax=1000, uMin=0, uMax=2.5;
+  const X = nu => padL + (nu-nuMin)/(nuMax-nuMin)*(W-padL-padR);
+  const Y = u  => H-padB - (u-uMin)/(uMax-uMin)*(H-padT-padB);
+
+  ctx.strokeStyle='#475569'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
+  ctx.fillStyle='#94a3b8'; ctx.font='11px sans-serif';
+  ctx.fillText('Uc/V', 10, padT+4); ctx.fillText('ν/THz', W-padR-50, H-padB+22);
+  for(let u=0;u<=2.5;u+=0.5){ ctx.fillText(u.toFixed(1), 24, Y(u)+4); }
+  for(let n=400;n<=1000;n+=100){ ctx.fillText(String(n), X(n)-14, H-padB+18); }
+
+  if(pts.length === 0) return;
+
+  // 散点
+  pts.forEach(r => {
+    ctx.fillStyle='#38bdf8';
+    ctx.beginPath();
+    ctx.arc(X(r.nu/1e12), Y(r.Uc), 5, 0, Math.PI*2); ctx.fill();
+  });
+
+  // 线性拟合 Uc = a·ν + b（ν 用 Hz）
+  const n = pts.length;
+  let sx=0, sy=0, sxy=0, sx2=0;
+  pts.forEach(r => { sx+=r.nu; sy+=r.Uc; sxy+=r.nu*r.Uc; sx2+=r.nu*r.nu; });
+  const a = (n*sxy - sx*sy)/(n*sx2 - sx*sx);   // V·s
+  const b = (sy - a*sx)/n;
+
+  ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2; ctx.beginPath();
+  let x1=nuMin*1e12, x2=nuMax*1e12;
+  ctx.moveTo(X(nuMin), Y(a*x1+b));
+  ctx.lineTo(X(nuMax), Y(a*x2+b));
+  ctx.stroke();
+
+  const hOverE = H/E; // 理论 4.136e-15 V·s
+  const nu0 = -b/a;
+  $('fitNote').innerHTML =
+    `拟合结果：斜率 a = ${(a*1e15).toFixed(3)} ×10⁻¹⁵ V·s，理论 h/e = ${(hOverE*1e15).toFixed(3)} ×10⁻¹⁵ V·s；` +
+    `截距对应截止频率 ν₀ ≈ ${(nu0/1e12).toFixed(1)} THz。`;
+}
+
+/* ============================================================
+ * 六、标签页切换
+ * ============================================================ */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('view-' + t.dataset.v).classList.add('active');
+    if(t.dataset.v === 'data'){ drawIU(); drawUV(); }
+  });
+});
+
+/* ============================================================
+ * 七、智能答疑（规则知识库）
+ * ============================================================ */
+const QA = [
+  {keys:['定义','什么是光电','光电效应是什么','现象'], a:'光电效应是指：当频率足够高的光照射到金属表面时，电子吸收光子能量后从金属表面逸出的现象，逸出的电子叫光电子，形成的电流叫光电流。'},
+  {keys:['遏止电压','截止电压','u_c','uc'], a:'遏止电压 Uc 是使光电流恰好降为零所需加的反向电压。此时光电子的最大初动能全部用来克服电场阻力：eUc = ½mv²max。Uc 只与入射光频率有关，与光强无关。'},
+  {keys:['截止频率','极限频率','阈值频率','ν0','v0'], a:'截止频率（极限频率）ν₀ 是刚好能打出光电子的最低入射光频率，满足 hν₀ = W₀（逸出功）。入射光频率低于 ν₀ 时，无论光强多大、照射多久，都不会产生光电效应。'},
+  {keys:['光强','强度','亮度'], a:'光强（单位时间入射的光子数）影响的是饱和光电流大小：光强越大，单位时间打出的光电子数越多，饱和光电流越大；但光强不改变光电子的最大初动能，也不改变遏止电压。'},
+  {keys:['频率','波长','能量'], a:'入射光频率决定光子能量 hν：频率越高，光子能量越大，光电子的最大初动能越大，遏止电压 Uc 也越大。频率低于截止频率时根本不会逸出光电子。'},
+  {keys:['方程','爱因斯坦','公式'], a:'爱因斯坦光电效应方程：hν = W₀ + ½mv²max。即一个光子的能量，一部分用于克服金属逸出功 W₀，剩余部分成为光电子的最大初动能。'},
+  {keys:['逸出功','work function','w0'], a:'逸出功 W₀ 是电子从金属表面逸出所必须克服的最小能量，由金属本身材料决定。本仿真采用钠阴极，W₀ ≈ 2.28 eV。'},
+  {keys:['波动','经典','解释不了','矛盾'], a:'经典波动理论认为光能量由光强决定、可累积，无法解释：① 低于截止频率照多久都无光电子；② 光电子初动能只与频率有关；③ 光电效应几乎瞬时发生。爱因斯坦用光的粒子性（光子说）成功解释了这些现象。'},
+  {keys:['瞬时','时间','延迟'], a:'光电效应是瞬时的：电子一次性吸收一个光子，只要光子能量足够就立刻逸出，不需要能量累积的过程，响应时间通常在 10⁻⁹ s 量级。'},
+  {keys:['饱和','电流大小'], a:'正向电压增大到一定程度，所有光电子都被阳极收集，电流不再增大，即为饱和光电流。饱和光电流与入射光强度成正比。'}
+];
+
+function answer(q){
+  for(const item of QA){
+    if(item.keys.some(k => q.includes(k))) return item.a;
+  }
+  return '这个问题超出了当前内置知识库范围。你可以换个问法，例如：遏止电压是什么、截止频率由什么决定、光强和频率分别影响什么、爱因斯坦方程是什么。';
+}
+
+function pushMsg(text, me){
+  const box = $('chatBox');
+  const div = document.createElement('div');
+  div.className = 'msg ' + (me ? 'me' : 'bot');
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendChat(){
+  const t = $('chatText').value.trim();
+  if(!t) return;
+  pushMsg(t, true);
+  $('chatText').value = '';
+  setTimeout(() => pushMsg(answer(t), false), 200);
+}
+$('chatSend').addEventListener('click', sendChat);
+$('chatText').addEventListener('keydown', e => { if(e.key === 'Enter') sendChat(); });
+document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
+  $('chatText').value = ch.textContent; sendChat();
+}));
+
+/* ============================================================
+ * 八、知识测验
+ * ============================================================ */
+const QUIZ = [
+  {q:'1. 光电效应中，光电子的最大初动能取决于（　）',
+   opts:['入射光的强度','入射光的频率','光照射的时间长短','光的颜色纯度'], ans:1,
+   ex:'由 hν = W₀ + ½mv²max 可知，最大初动能只与光子频率有关；光强只影响光电子数量。'},
+  {q:'2. 关于遏止电压 Uc，下列说法正确的是（　）',
+   opts:['Uc 与入射光强成正比','Uc 与入射光频率呈线性关系','Uc 与入射光波长成正比','Uc 由光电子数量决定'], ans:1,
+   ex:'eUc = hν − W₀，Uc 随频率 ν 线性增大；与光强无关。'},
+  {q:'3. 入射光频率低于阴极截止频率时，不断增大光强，结果是（　）',
+   opts:['打出更多光电子','光电子初动能增大','仍然没有光电子逸出','遏止电压随之增大'], ans:2,
+   ex:'光子能量不足时，增大光强只是增加光子个数，每个光子能量仍不够，不能产生光电效应。'},
+  {q:'4. 饱和光电流的大小主要取决于（　）',
+   opts:['入射光强度','入射光频率','反向电压大小','阴极的温度'], ans:0,
+   ex:'光强越大，单位时间逸出的光电子数越多，饱和光电流越大。'},
+  {q:'5. 爱因斯坦光电效应方程是（　）',
+   opts:['hν = W₀ + ½mv²','hν = ½mv² − W₀','W₀ = hν + ½mv²','hν = W₀ · ½mv²'], ans:0,
+   ex:'光子能量一部分克服逸出功 W₀，剩余部分为光电子最大初动能 ½mv²max。'}
+];
+
+function renderQuiz(){
+  $('quizBox').innerHTML = QUIZ.map((item,i) => `
+    <div class="q" data-i="${i}">
+      <div class="qt">${item.q}</div>
+      ${item.opts.map((o,j) => `
+        <label class="opt"><input type="radio" name="q${i}" value="${j}">${o}</label>
+      `).join('')}
+      <div class="explain">${item.ex}</div>
+    </div>`).join('');
+  $('scoreBox').style.display = 'none';
+}
+
+$('btnQuiz').addEventListener('click', () => {
+  let score = 0;
+  QUIZ.forEach((item,i) => {
+    const box = document.querySelector(`.q[data-i="${i}"]`);
+    const checked = box.querySelector(`input[name="q${i}"]:checked`);
+    box.querySelectorAll('.opt').forEach((op,j) => {
+      op.classList.remove('correct','wrong');
+      if(j === item.ans) op.classList.add('correct');
+    });
+    if(checked){
+      if(+checked.value === item.ans) score += 20;
+      else box.querySelector(`input[name="q${i}"][value="${checked.value}"]`).closest('.opt').classList.add('wrong');
+    }
+    box.querySelector('.explain').style.display = 'block';
+  });
+  const sb = $('scoreBox');
+  sb.style.display = 'block';
+  sb.textContent = `得分：${score} / 100` + (score === 100 ? ' 🎉 满分，掌握得很扎实！' : score >= 60 ? ' 👍 及格，回看错题解析即可。' : ' 💪 建议回到实验台和答疑页再巩固一下。');
+});
+
+$('btnQuizReset').addEventListener('click', renderQuiz);
+
+/* 初始化 */
+refresh();
+renderQuiz();
+</script>
+</body>
+</html>
